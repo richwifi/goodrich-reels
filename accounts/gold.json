@@ -403,6 +403,18 @@
       "provider": "edge-tts",
       "voice": "ko-KR-SunHiNeural",
       "rate": "+20%"
+    },
+    "auto_pick": {
+      "name": "굿리치 내레이션",
+      "language": "ko",
+      "gender": "female",
+      "prefer_use_cases": [
+        "informative_educational",
+        "news",
+        "narrative_story",
+        "conversational"
+      ],
+      "default_voice_id": "21m00Tcm4TlvDq8ikWAM"
     }
   },
   "images": {

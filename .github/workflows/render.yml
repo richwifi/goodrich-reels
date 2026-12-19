@@ -77,9 +77,8 @@ jobs:
           ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
           MODE: ${{ inputs.mode }}
         run: |
-          for n in ELEVENLABS_API_KEY ELEVENLABS_VOICE_ID; do
-            if [ -z "${!n}" ]; then echo "⚠️ $n 없음 (음성은 edge-tts 로 대신)"; else echo "✅ $n 있음"; fi
-          done
+          if [ -z "$ELEVENLABS_API_KEY" ]; then echo "⚠️ ELEVENLABS_API_KEY 없음 (음성은 edge-tts 로 대신)"; else echo "✅ ELEVENLABS_API_KEY 있음"; fi
+          if [ -z "$ELEVENLABS_VOICE_ID" ]; then echo "ℹ️ ELEVENLABS_VOICE_ID 없음 → 한국어 목소리 자동 선택"; else echo "✅ ELEVENLABS_VOICE_ID 있음"; fi
           miss=0
           for n in NAVER_CLIENT_ID NAVER_CLIENT_SECRET; do
             if [ -z "${!n}" ]; then echo "❌ $n 없음"; miss=1; else echo "✅ $n 있음"; fi
