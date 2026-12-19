@@ -39,9 +39,61 @@ def cmd_collect(args: argparse.Namespace) -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "articles.json").write_text(json.dumps(arts, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "review.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    if not args.no_text:
+        from . import article
+        texts = article.for_topics(res)
+        (out / "topic_texts.json").write_text(json.dumps(texts, ensure_ascii=False, indent=1), encoding="utf-8")
     text = topics.summary_text(res, top=8)
     (out / "summary.txt").write_text(text + "\n", encoding="utf-8")
     print(text)
+    return 0
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    from . import render, script as scriptmod
+    cfg = config.load(args.account)
+    raw = Path(args.script).read_text(encoding="utf-8")
+    sc = json.loads(raw)
+    folder = scriptmod.folder_name(sc)
+    out = Path(args.out) / folder
+    try:
+        meta = render.render(sc, cfg, out, use_net=not args.offline)
+    except (render.RenderError, scriptmod.ScriptError) as e:
+        print(f"❌ 렌더 중단: {e}")
+        return 2
+    print(f"✅ 렌더 완료: {folder} ({meta['seconds']}초)")
+    print("음성:", ", ".join(f"{s['scene']}장={s['voice']}" for s in meta["scenes"]))
+    print("사진:", ", ".join(f"{c['scene']}장={c['source']}" for c in meta["images"]))
+    Path(args.out, "folder.txt").write_text(folder, encoding="utf-8")
+    return 0
+
+
+def cmd_check_script(args: argparse.Namespace) -> int:
+    from . import script as scriptmod
+    cfg = config.load(args.account)
+    sc = json.loads(Path(args.script).read_text(encoding="utf-8"))
+    errs = scriptmod.validate(sc, cfg)
+    if errs:
+        print("❌ 대본 문제:\n- " + "\n- ".join(errs))
+        return 2
+    print("✅ 대본 검사 통과")
+    print(scriptmod.build_caption(sc, cfg))
+    return 0
+
+
+def cmd_history_add(args: argparse.Namespace) -> int:
+    """만든 소재를 기록한다(게시 여부와 상관없이 같은 사안은 다시 만들지 않기 위해)."""
+    sc = json.loads(Path(args.script).read_text(encoding="utf-8"))
+    hist = _load_history(args.history)
+    from . import script as scriptmod
+    folder = scriptmod.folder_name(sc)
+    hist = [h for h in hist if h.get("folder") != folder]
+    src = sc["sources"][0]
+    hist.append({"folder": folder, "title": sc["title"], "keywords": sc.get("keywords", ""),
+                 "url": src["url"], "pub_date": f"{src['date']}T09:00:00+09:00",
+                 "source_titles": [s.get("title", "") for s in sc["sources"]]})
+    Path(args.history).write_text(json.dumps(hist, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"기록 추가: {folder} (전체 {len(hist)}건)")
     return 0
 
 
@@ -55,7 +107,22 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("account")
     c.add_argument("--history", default=None, help="이미 만든 소재 기록(history.json)")
     c.add_argument("--out", default="out/collect")
+    c.add_argument("--no-text", action="store_true", help="기사 본문은 가져오지 않음")
     c.set_defaults(func=cmd_collect)
+    c = sub.add_parser("render", help="대본으로 영상 만들기")
+    c.add_argument("account")
+    c.add_argument("--script", required=True)
+    c.add_argument("--out", default="out/render")
+    c.add_argument("--offline", action="store_true", help="시험용: 네트워크 없이 무음·단색으로")
+    c.set_defaults(func=cmd_render)
+    c = sub.add_parser("check-script", help="대본 검사와 캡션 미리보기")
+    c.add_argument("account")
+    c.add_argument("--script", required=True)
+    c.set_defaults(func=cmd_check_script)
+    c = sub.add_parser("history-add", help="만든 소재 기록")
+    c.add_argument("--script", required=True)
+    c.add_argument("--history", required=True)
+    c.set_defaults(func=cmd_history_add)
     args = p.parse_args(argv)
     return args.func(args)
 

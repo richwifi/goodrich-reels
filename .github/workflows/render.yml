@@ -48,6 +48,12 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      - name: 글꼴·ffmpeg 설치
+        if: inputs.mode == 'render'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk ffmpeg >/dev/null
+
       - name: 준비
         run: |
           pip install -q -r requirements.txt
@@ -67,7 +73,13 @@ jobs:
         env:
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+          MODE: ${{ inputs.mode }}
         run: |
+          for n in ELEVENLABS_API_KEY ELEVENLABS_VOICE_ID; do
+            if [ -z "${!n}" ]; then echo "⚠️ $n 없음 (음성은 edge-tts 로 대신)"; else echo "✅ $n 있음"; fi
+          done
           miss=0
           for n in NAVER_CLIENT_ID NAVER_CLIENT_SECRET; do
             if [ -z "${!n}" ]; then echo "❌ $n 없음"; miss=1; else echo "✅ $n 있음"; fi
@@ -94,6 +106,25 @@ jobs:
 
       - name: 대본 렌더
         if: inputs.mode == 'render'
+        env:
+          SCRIPT_JSON: ${{ inputs.script }}
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
         run: |
-          echo "대본 렌더는 4단계에서 추가됩니다."
-          exit 1
+          printf '%s' "$SCRIPT_JSON" > work/script.json
+          python -m engine check-script "$ACCOUNT" --script work/script.json > /dev/null || {
+            python -m engine check-script "$ACCOUNT" --script work/script.json | tee -a "$GITHUB_STEP_SUMMARY"; exit 2; }
+          python -m engine render "$ACCOUNT" --script work/script.json --out work/render | tee work/render.log
+          test -f work/render/folder.txt
+          { echo '```'; cat work/render.log | grep -E "✅|❌|음성:|사진:"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 렌더 결과를 content-out 에 저장
+        if: inputs.mode == 'render'
+        run: |
+          F=$(cat work/render/folder.txt)
+          scripts/save_to_branch.sh "work/render/$F" "$ACCOUNT/$F" "렌더 $ACCOUNT $F"
+          python -m engine history-add --script work/script.json --history work/history.json
+          mkdir -p work/hist && cp work/history.json work/hist/history.json
+          scripts/save_to_branch.sh work/hist "$ACCOUNT" "소재 기록 $ACCOUNT $F"

@@ -1,0 +1,98 @@
+"""장면 사진 구하기: 네이버 이미지 검색 → CC0 무료 사진(Openverse) → 단색 배경.
+보험사 이름·로고·'광고'가 보이는 결과는 뺀다. 출처는 기록한다."""
+from __future__ import annotations
+
+import io
+from pathlib import Path
+
+import requests
+from PIL import Image
+
+from . import news
+
+UA = {"User-Agent": "Mozilla/5.0 (reels-bot)"}
+OPENVERSE = "https://api.openverse.org/v1/images/"
+
+# 보험사·금융사 이름(제목에 보이면 로고·광고일 가능성이 높아 뺀다)
+INSURERS = ["삼성생명", "삼성화재", "한화생명", "한화손해", "교보", "DB손해", "DB생명", "현대해상", "KB손해", "KB라이프",
+            "메리츠", "신한라이프", "흥국", "동양생명", "ABL", "AIA", "메트라이프", "라이나", "NH농협", "농협생명",
+            "롯데손해", "미래에셋생명", "푸본", "처브", "하나생명", "하나손해", "iM라이프", "KDB생명", "캐롯",
+            "굿리치", "인카금융", "GA코리아", "한국보험금융", "에이플러스", "프라임에셋", "글로벌금융"]
+
+
+def _bad_title(title: str, cfg: dict) -> str | None:
+    t = title or ""
+    for w in cfg["images"]["exclude_words"] + INSURERS:
+        if w.lower() in t.lower():
+            return w
+    return None
+
+
+def _download(url: str, min_w: int = 600) -> Image.Image | None:
+    try:
+        r = requests.get(url, headers=UA, timeout=20)
+        if r.status_code != 200 or len(r.content) < 20_000:
+            return None
+        im = Image.open(io.BytesIO(r.content))
+        im.load()
+        im = im.convert("RGB")
+        if im.width < min_w or im.height < 500:
+            return None
+        return im
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def from_naver(query: str, cfg: dict) -> tuple[Image.Image, dict] | None:
+    try:
+        items = news.search_images(query, display=30)
+    except Exception:  # noqa: BLE001
+        return None
+    for it in items:
+        if _bad_title(it["title"], cfg):
+            continue
+        if it["width"] and it["height"] and it["width"] > it["height"] * 2.2:
+            continue  # 배너 모양은 광고일 가능성
+        im = _download(it["link"])
+        if im:
+            return im, {"source": "naver_image", "query": query, "title": it["title"], "url": it["link"]}
+    return None
+
+
+def from_cc0(query_en: str) -> tuple[Image.Image, dict] | None:
+    if not query_en:
+        return None
+    try:
+        r = requests.get(OPENVERSE, params={"q": query_en, "license": "cc0", "page_size": 20,
+                                            "aspect_ratio": "tall,square"}, headers=UA, timeout=20)
+        r.raise_for_status()
+        for it in r.json().get("results", []):
+            if _bad_title(it.get("title", ""), {"images": {"exclude_words": ["logo", "ad", "insurance company"]}}):
+                continue
+            im = _download(it.get("url", ""))
+            if im:
+                return im, {"source": "openverse_cc0", "query": query_en, "title": it.get("title", ""),
+                            "url": it.get("foreign_landing_url") or it.get("url"), "license": "CC0",
+                            "creator": it.get("creator", "")}
+    except Exception:  # noqa: BLE001
+        return None
+    return None
+
+
+def solid(cfg: dict) -> tuple[Image.Image, dict]:
+    im = Image.new("RGB", (1080, 1920), cfg["colors"]["background"])
+    return im, {"source": "solid", "color": cfg["colors"]["background"]}
+
+
+def get(scene: dict, cfg: dict, use_net: bool = True) -> tuple[Image.Image, dict]:
+    if scene.get("kind") == "recruit" or not use_net:
+        return solid(cfg)
+    q = scene.get("image_query", "")
+    if q:
+        got = from_naver(q, cfg)
+        if got:
+            return got
+    got = from_cc0(scene.get("image_query_en", ""))
+    if got:
+        return got
+    return solid(cfg)
