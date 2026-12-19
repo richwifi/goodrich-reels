@@ -9,6 +9,9 @@ esac
 G="git -c core.quotepath=false"
 BR=content-out
 WT="$(mktemp -d)"
+ROOT="$(pwd)"
+cleanup() { cd "$ROOT"; git worktree remove --force "$WT" >/dev/null 2>&1 || true; git worktree prune; }
+trap cleanup EXIT
 $G config user.name  "reels-bot"
 $G config user.email "reels-bot@users.noreply.github.com"
 if git ls-remote --exit-code --heads origin "$BR" >/dev/null 2>&1; then
