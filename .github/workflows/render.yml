@@ -1,0 +1,94 @@
+name: 렌더 (뉴스 수집·주제 검수 / 대본 렌더)
+
+# 수동 실행만. 예약 실행(schedule)은 넣지 않는다.
+on:
+  workflow_dispatch:
+    inputs:
+      account:
+        description: "지점 id (accounts/<id>.json)"
+        required: true
+        default: "gold"
+      mode:
+        description: "collect = 뉴스 수집·주제 검수만 / render = 대본으로 영상 만들기"
+        required: true
+        type: choice
+        options: [collect, render]
+        default: collect
+      script:
+        description: "render 때만: 대본 JSON (한 줄)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-${{ inputs.account }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUNBUFFERED: "1"
+      ACCOUNT: ${{ inputs.account }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 지점 id 검사
+        run: |
+          case "$ACCOUNT" in
+            ""|*/*|*..*|.*) echo "잘못된 지점 id"; exit 1;;
+          esac
+          test -f "accounts/$ACCOUNT.json"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 준비
+        run: |
+          pip install -q -r requirements.txt
+          python -m engine check-config "$ACCOUNT"
+
+      - name: 이미 만든 소재 기록 가져오기
+        run: |
+          mkdir -p work
+          if git ls-remote --exit-code --heads origin content-out >/dev/null 2>&1; then
+            git fetch -q --depth=1 origin content-out
+            git -c core.quotepath=false show "origin/content-out:$ACCOUNT/history.json" > work/history.json 2>/dev/null || echo "[]" > work/history.json
+          else
+            echo "[]" > work/history.json
+          fi
+
+      - name: Secrets 확인 (값은 출력하지 않음)
+        env:
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+        run: |
+          for n in NAVER_CLIENT_ID NAVER_CLIENT_SECRET; do
+            if [ -z "${!n}" ]; then echo "❌ $n 없음"; else echo "✅ $n 있음"; fi
+          done
+
+      - name: 뉴스 수집·주제 검수
+        if: inputs.mode == 'collect'
+        env:
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+        run: |
+          python -m engine collect "$ACCOUNT" --history work/history.json --out work/collect
+          { echo '```'; cat work/collect/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 수집 결과를 content-out 에 저장
+        if: inputs.mode == 'collect'
+        run: |
+          D=$(TZ=Asia/Seoul date +%F_%H%M)
+          scripts/save_to_branch.sh work/collect "$ACCOUNT/_news/$D" "뉴스 수집 $ACCOUNT $D"
+
+      - name: 대본 렌더
+        if: inputs.mode == 'render'
+        run: |
+          echo "대본 렌더는 4단계에서 추가됩니다."
+          exit 1
