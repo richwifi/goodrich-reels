@@ -2,36 +2,36 @@
  "account": "gold",
  "folder": "2026-12-19_수수료4년분급",
  "title": "1월부터 수수료 4년 분급, 지급 한도도 줄어듭니다",
- "seconds": 53.0,
+ "seconds": 54.6,
  "scenes": [
   {
    "scene": 1,
-   "seconds": 5.93,
+   "seconds": 6.02,
    "voice": "elevenlabs"
   },
   {
    "scene": 2,
-   "seconds": 9.41,
+   "seconds": 9.37,
    "voice": "elevenlabs"
   },
   {
    "scene": 3,
-   "seconds": 6.67,
+   "seconds": 7.04,
    "voice": "elevenlabs"
   },
   {
    "scene": 4,
-   "seconds": 10.3,
+   "seconds": 10.67,
    "voice": "elevenlabs"
   },
   {
    "scene": 5,
-   "seconds": 6.58,
+   "seconds": 6.63,
    "voice": "elevenlabs"
   },
   {
    "scene": 6,
-   "seconds": 14.01,
+   "seconds": 14.75,
    "voice": "elevenlabs"
   }
  ],
@@ -72,16 +72,16 @@
   {
    "source": "naver_image",
    "query": "계산기 노트 책상",
-   "title": "노트패드가 있는 NEWYES 휴대용 계산기, 2줄 충전식 사무실 계산기(블랙) 책상 태양광 학생용 12자리 대형 디스플레이, 발전 : 옥지아.",
-   "url": "http://shop1.phinf.naver.net/20251018_110/1760736308390twwuB_JPEG/4376435190931055_1586977611.jpg",
+   "title": "계산기 탑제 노트",
+   "url": "http://dmtusr.vipweb.kr/goods_img/AT/ATS77049/l_3.jpg",
    "text_chars": 0,
    "scene": 4
   },
   {
    "source": "naver_image",
    "query": "노트북 책상 업무",
-   "title": "갈색 나무 테이블에 흰색 노트북 사진 – Unsplash의 무료 배경 이미지 Unsplash에 있는 Vaishnav Vharkat의 사진",
-   "url": "https://plus.unsplash.com/premium_photo-1661427366593-0cc2e425269b?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDI4fHx8ZW58MHx8fHx8",
+   "title": "노트북으로 책상에 앉아 있는 남자 사진 – Unsplash의 무료 사무실 이미지 Unsplash에 있는 Daniil Onischenko의 사진",
+   "url": "https://images.unsplash.com/photo-1762341104270-bbb4dae2f815?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDM4fHx8ZW58MHx8fHx8",
    "text_chars": 0,
    "scene": 5
   },
