@@ -129,14 +129,14 @@ def from_cc0(query_en: str) -> tuple[Image.Image, dict] | None:
         return None
     try:
         r = requests.get(OPENVERSE, params={"q": query_en, "license": "cc0", "page_size": 20,
-                                            "aspect_ratio": "tall,square"}, headers=UA, timeout=20)
+                                            "size": "large", "mature": "false"}, headers=UA, timeout=20)
         r.raise_for_status()
         res = r.json().get("results", [])
         _stat(f"CC0 후보 {len(res)}")
         for it in res:
             if _bad_title(it.get("title", ""), {"images": {"exclude_words": ["logo", "ad", "insurance company"]}}):
                 continue
-            im = _download(it.get("url", ""))
+            im = _download(it.get("url", ""), min_w=800, min_h=600)
             if im is None:
                 _stat("CC0 내려받기 실패")
                 continue
