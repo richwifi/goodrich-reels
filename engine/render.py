@@ -255,7 +255,10 @@ def render(sc: dict, cfg: dict, out: Path, use_net: bool = True, log=print) -> d
     clips = []
     for i, s in enumerate(scenes, 1):
         log(f"장면 {i}/{total} 그림")
+        images.STATS.clear()
         img, credit = images.get(s, cfg, use_net=use_net)
+        if images.STATS:
+            log(f"  사진 고르기: {credit['source']} / " + ", ".join(f"{k} {v}" for k, v in images.STATS.items()))
         credit["scene"] = i
         credits.append(credit)
         bg = background(img, cfg)

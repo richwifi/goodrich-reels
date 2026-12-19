@@ -82,29 +82,43 @@ def text_amount(im: Image.Image) -> int:
 MAX_TEXT = 3
 
 
+STATS: dict[str, int] = {}
+
+
+def _stat(k: str) -> None:
+    STATS[k] = STATS.get(k, 0) + 1
+
+
 def from_naver(query: str, cfg: dict) -> tuple[Image.Image, dict] | None:
     try:
         items = news.search_images(query, display=60)
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
+        _stat(f"네이버 오류 {str(e)[:60]}")
         return None
     tries = 0
     for it in items:
         if _bad_title(it["title"], cfg):
+            _stat("제목 제외")
             continue
         if any(h in it["link"].lower() for h in BLOCK_HOSTS):
+            _stat("사이트 제외")
             continue
         if it["height"] and it["height"] < 800:
+            _stat("작은 사진")
             continue
         if it["width"] and it["height"] and it["width"] > it["height"] * 2.2:
+            _stat("배너 모양")
             continue  # 배너 모양은 광고일 가능성
         tries += 1
         if tries > 15:
             break
         im = _download(it["link"])
         if im is None:
+            _stat("내려받기 실패")
             continue
         txt = text_amount(im)
         if txt > MAX_TEXT:
+            _stat("글자 많음")
             continue
         return im, {"source": "naver_image", "query": query, "title": it["title"], "url": it["link"], "text_chars": txt}
     return None
@@ -117,15 +131,21 @@ def from_cc0(query_en: str) -> tuple[Image.Image, dict] | None:
         r = requests.get(OPENVERSE, params={"q": query_en, "license": "cc0", "page_size": 20,
                                             "aspect_ratio": "tall,square"}, headers=UA, timeout=20)
         r.raise_for_status()
-        for it in r.json().get("results", []):
+        res = r.json().get("results", [])
+        _stat(f"CC0 후보 {len(res)}")
+        for it in res:
             if _bad_title(it.get("title", ""), {"images": {"exclude_words": ["logo", "ad", "insurance company"]}}):
                 continue
             im = _download(it.get("url", ""))
-            if im and text_amount(im) <= MAX_TEXT:
+            if im is None:
+                _stat("CC0 내려받기 실패")
+                continue
+            if text_amount(im) <= MAX_TEXT:
                 return im, {"source": "openverse_cc0", "query": query_en, "title": it.get("title", ""),
                             "url": it.get("foreign_landing_url") or it.get("url"), "license": "CC0",
                             "creator": it.get("creator", "")}
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
+        _stat(f"CC0 오류 {str(e)[:60]}")
         return None
     return None
 
