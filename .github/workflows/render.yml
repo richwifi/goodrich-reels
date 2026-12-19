@@ -68,9 +68,14 @@ jobs:
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
         run: |
+          miss=0
           for n in NAVER_CLIENT_ID NAVER_CLIENT_SECRET; do
-            if [ -z "${!n}" ]; then echo "❌ $n 없음"; else echo "✅ $n 있음"; fi
+            if [ -z "${!n}" ]; then echo "❌ $n 없음"; miss=1; else echo "✅ $n 있음"; fi
           done
+          if [ "$miss" = 1 ]; then
+            echo "Repository secrets 에 위 이름이 정확히 있는지 확인하세요." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
       - name: 뉴스 수집·주제 검수
         if: inputs.mode == 'collect'
