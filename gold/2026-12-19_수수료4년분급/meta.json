@@ -2,37 +2,37 @@
  "account": "gold",
  "folder": "2026-12-19_수수료4년분급",
  "title": "1월부터 수수료 4년 분급, 지급 한도도 줄어듭니다",
- "seconds": 59.0,
+ "seconds": 53.0,
  "scenes": [
   {
    "scene": 1,
-   "seconds": 7.03,
-   "voice": "edge-tts"
+   "seconds": 5.93,
+   "voice": "elevenlabs"
   },
   {
    "scene": 2,
-   "seconds": 9.78,
-   "voice": "edge-tts"
+   "seconds": 9.41,
+   "voice": "elevenlabs"
   },
   {
    "scene": 3,
-   "seconds": 7.89,
-   "voice": "edge-tts"
+   "seconds": 6.67,
+   "voice": "elevenlabs"
   },
   {
    "scene": 4,
-   "seconds": 11.26,
-   "voice": "edge-tts"
+   "seconds": 10.3,
+   "voice": "elevenlabs"
   },
   {
    "scene": 5,
-   "seconds": 6.67,
-   "voice": "edge-tts"
+   "seconds": 6.58,
+   "voice": "elevenlabs"
   },
   {
    "scene": 6,
-   "seconds": 16.24,
-   "voice": "edge-tts"
+   "seconds": 14.01,
+   "voice": "elevenlabs"
   }
  ],
  "spoken_text": [
@@ -45,33 +45,43 @@
  ],
  "images": [
   {
-   "source": "solid",
-   "color": "#14110B",
+   "source": "naver_image",
+   "query": "서울 도심 야경 빌딩",
+   "title": "여의도야경 #여의도빌딩야경 #여의도한강공원 #여의도빌딩뷰 #오늘클립챌린지 #서울야경",
+   "url": "https://pup-post-phinf.pstatic.net/MjAyNjA0MTVfNDMg/MDAxNzc2MjE5Njg1OTU4.255Jz-BanrSpHUhiaj_39qT6Iwygkb0xfBAxl9uachUg.HIQ8TDCFYtJDso_B5JoxCizbdaMaqBCxIEwMPH_2os0g.JPEG/PostEncodingTask.BE8AC69D-C74E-4C28-8E25-A73F225370F4.jpg",
+   "text_chars": 2,
    "scene": 1
   },
   {
-   "source": "solid",
-   "color": "#14110B",
+   "source": "naver_image",
+   "query": "여의도 빌딩",
+   "title": "#오늘클립챌린지 #63빌딩 #여의도 #63빌딩스카이아운지 여의도 데이트 #여의도한강버스 #런웨이 #달리기 #북중미월드컵",
+   "url": "https://pup-post-phinf.pstatic.net/MjAyNjA2MjBfNzIg/MDAxNzgxOTI2ODMwNzU5.ezGMhVvUbq4Z3rpVp9egUqd0l-1dlitlq4iXWv8UlWEg.BENOSPzWwrwgscaa0jtRLs72oH3b03RQuy_XKkY8qDgg.JPEG/POST_IMAGE_ENC_20260620_123935_626.jpg",
+   "text_chars": 0,
    "scene": 2
   },
   {
-   "source": "solid",
-   "color": "#14110B",
+   "source": "openverse_cc0",
+   "query": "calendar january",
+   "title": "Date January",
+   "url": "https://stocksnap.io/photo/date-january-UMIOY6CVUM",
+   "license": "CC0",
+   "creator": "Brooke Lark",
    "scene": 3
   },
   {
    "source": "naver_image",
-   "query": "계산기 서류 사무실",
-   "title": "펜홀더 계산기 클립보드/ A4 세로형 서류판 | 클립보드 | 비투비월드 - 예스24 펜홀더 계산기 클립보드/ A4 세로형 서류판 | 클립보드...",
-   "url": "https://image.yes24.com/momo/TopCate2978/MidCate10/297790806.jpg",
+   "query": "계산기 노트 책상",
+   "title": "노트패드가 있는 NEWYES 휴대용 계산기, 2줄 충전식 사무실 계산기(블랙) 책상 태양광 학생용 12자리 대형 디스플레이, 발전 : 옥지아.",
+   "url": "http://shop1.phinf.naver.net/20251018_110/1760736308390twwuB_JPEG/4376435190931055_1586977611.jpg",
    "text_chars": 0,
    "scene": 4
   },
   {
    "source": "naver_image",
-   "query": "서류 검토 업무",
-   "title": "#오늘클립챌린지 가끔씩 업무나 서류때문에 오는곳",
-   "url": "https://pup-post-phinf.pstatic.net/MjAyNjAzMjJfNTgg/MDAxNzc0MTA4Mzg3MDMy.dM42TVuQ_iPXRnhGNqhnT-fbRBT6tHGb-49w9iNg5zcg.8G2S06pHy625vDfFtbtNl9vqVpqp3_xfoSdzcc_YOLgg.JPEG/POST_IMAGE_ENCODING_20260322_005306_336.jpg",
+   "query": "노트북 책상 업무",
+   "title": "갈색 나무 테이블에 흰색 노트북 사진 – Unsplash의 무료 배경 이미지 Unsplash에 있는 Vaishnav Vharkat의 사진",
+   "url": "https://plus.unsplash.com/premium_photo-1661427366593-0cc2e425269b?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDI4fHx8ZW58MHx8fHx8",
    "text_chars": 0,
    "scene": 5
   },
