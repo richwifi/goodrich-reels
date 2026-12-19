@@ -64,7 +64,7 @@ def resolve_voice(key: str, cfg: dict, log=print) -> str:
                         chosen = a.json().get("voice_id", "")
                         log(f"  목소리: 라이브러리의 한국어 목소리 '{c.get('name')}'({c.get('use_case')})를 '{name}'으로 추가")
                         break
-                    log(f"  목소리 추가 실패 HTTP {a.status_code}")
+                    log(f"  목소리 추가 실패 HTTP {a.status_code}: {a.text[:160].replace(key, '***')}")
             else:
                 log(f"  목소리 라이브러리 조회 불가 HTTP {r.status_code}")
     except requests.RequestException as e:

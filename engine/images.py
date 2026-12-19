@@ -25,7 +25,7 @@ INSURERS = ["삼성생명", "삼성화재", "한화생명", "한화손해", "교
 
 # 언론 보도사진(저작권·회사명 노출), 쇼핑·서식·워터마크 썸네일은 쓰지 않는다
 BLOCK_HOSTS = ["imgnews.naver.net", "imgnews.pstatic.net", "mimgnews.pstatic.net", "shop-phinf", "shopping-phinf",
-               "yesform", "crowdpic", "thumb", "dreamstime", "shutterstock", "gettyimages", "123rf", "istockphoto",
+               "yesform", "crowdpic", "shop1.phinf", "shop2.phinf", "plus.unsplash.com", "premium_photo", "thumb", "dreamstime", "shutterstock", "gettyimages", "123rf", "istockphoto",
                "alamy", "adobe", "depositphotos", "clipartkorea", "utoimage", "gettyimagesbank"]
 BAD_TITLE_WORDS = ["모집", "채용", "상담", "이벤트", "할인", "서식", "양식", "보고서", "템플릿", "일러스트", "캐릭터", "로고", "스토어", "판매", "쇼핑", "만화",
                    "시위", "집회", "OUT", "규탄", "기자회견"]
