@@ -226,6 +226,20 @@ def render(sc: dict, cfg: dict, out: Path, use_net: bool = True, log=print) -> d
 
     durs = [a["seconds"] + GAP for a in audio]
     length = sum(durs)
+    if length > MAX_SEC - 0.5:
+        # 조금 길면 음성 속도를 최대 1.2배까지 올려 맞춘다
+        speech = sum(a["seconds"] for a in audio)
+        factor = speech / (MAX_SEC - 1.0 - GAP * total)
+        if factor <= 1.2:
+            log(f"음성이 {length:.1f}초라 {factor:.2f}배 빠르게 맞춥니다")
+            for i, a in enumerate(audio, 1):
+                src, dst = work / f"a{i}.mp3", work / f"a{i}_f.mp3"
+                _run(["ffmpeg", "-y", "-i", str(src), "-filter:a", f"atempo={factor:.4f}", "-q:a", "2", str(dst)])
+                dst.replace(src)
+                a["seconds"] = round(tts.duration(src), 2)
+                a["tempo"] = round(factor, 3)
+            durs = [a["seconds"] + GAP for a in audio]
+            length = sum(durs)
     if length > MAX_SEC:
         raise RenderError(f"영상이 {length:.1f}초로 {MAX_SEC}초를 넘습니다. 내레이션을 줄여 주세요.")
     if length < MIN_SEC:

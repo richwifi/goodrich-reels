@@ -71,8 +71,8 @@ def all_texts(sc: dict) -> dict[str, str]:
 
 def recruit_scene(cfg: dict) -> dict:
     rc = cfg["recruit"]
-    narration = (f"{cfg['branch']['name']}에서 함께할 설계사를 찾습니다. 신입도 환영하고, 현직 설계사도 지원할 수 있습니다. "
-                 f"합류하시면 {', '.join(rc['support'])}을 지원합니다. 프로필 링크나 디엠으로 지원해 주세요.")
+    narration = (f"{cfg['branch']['name']}이 함께할 설계사를 찾습니다. 신입 환영, 현직도 지원할 수 있습니다. "
+                 f"{', '.join(rc['support'])}을 지원합니다. 프로필 링크나 디엠으로 지원하세요.")
     return {"kind": "recruit", "headline": rc["headline"], "lines": rc["lines"],
             "narration": narration, "image_query": ""}
 
