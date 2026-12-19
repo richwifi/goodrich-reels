@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import io
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
 import requests
@@ -24,7 +27,7 @@ INSURERS = ["삼성생명", "삼성화재", "한화생명", "한화손해", "교
 BLOCK_HOSTS = ["imgnews.naver.net", "imgnews.pstatic.net", "mimgnews.pstatic.net", "shop-phinf", "shopping-phinf",
                "yesform", "crowdpic", "thumb", "dreamstime", "shutterstock", "gettyimages", "123rf", "istockphoto",
                "alamy", "adobe", "depositphotos", "clipartkorea", "utoimage", "gettyimagesbank"]
-BAD_TITLE_WORDS = ["서식", "양식", "보고서", "템플릿", "일러스트", "캐릭터", "로고", "스토어", "판매", "쇼핑", "만화",
+BAD_TITLE_WORDS = ["모집", "채용", "상담", "이벤트", "할인", "서식", "양식", "보고서", "템플릿", "일러스트", "캐릭터", "로고", "스토어", "판매", "쇼핑", "만화",
                    "시위", "집회", "OUT", "규탄", "기자회견"]
 
 
@@ -51,11 +54,40 @@ def _download(url: str, min_w: int = 900, min_h: int = 800) -> Image.Image | Non
         return None
 
 
+def text_amount(im: Image.Image) -> int:
+    """사진 속 글자 수를 대략 센다(tesseract). 글자가 많으면 광고·안내물일 가능성이 높다."""
+    if not shutil.which("tesseract"):
+        return 0
+    with tempfile.NamedTemporaryFile(suffix=".png") as f:
+        small = im.copy()
+        small.thumbnail((1200, 1200))
+        small.save(f.name)
+        p = subprocess.run(["tesseract", f.name, "-", "-l", "kor+eng", "--psm", "11", "tsv"],
+                           capture_output=True, text=True, timeout=60)
+    n = 0
+    for line in p.stdout.splitlines()[1:]:
+        cols = line.split("\t")
+        if len(cols) < 12:
+            continue
+        try:
+            conf = float(cols[10])
+        except ValueError:
+            continue
+        word = cols[11].strip()
+        if conf >= 70 and len(word) >= 2 and any(c.isalnum() for c in word):
+            n += len(word)
+    return n
+
+
+MAX_TEXT = 3
+
+
 def from_naver(query: str, cfg: dict) -> tuple[Image.Image, dict] | None:
     try:
-        items = news.search_images(query, display=30)
+        items = news.search_images(query, display=60)
     except Exception:  # noqa: BLE001
         return None
+    tries = 0
     for it in items:
         if _bad_title(it["title"], cfg):
             continue
@@ -65,9 +97,16 @@ def from_naver(query: str, cfg: dict) -> tuple[Image.Image, dict] | None:
             continue
         if it["width"] and it["height"] and it["width"] > it["height"] * 2.2:
             continue  # 배너 모양은 광고일 가능성
+        tries += 1
+        if tries > 15:
+            break
         im = _download(it["link"])
-        if im:
-            return im, {"source": "naver_image", "query": query, "title": it["title"], "url": it["link"]}
+        if im is None:
+            continue
+        txt = text_amount(im)
+        if txt > MAX_TEXT:
+            continue
+        return im, {"source": "naver_image", "query": query, "title": it["title"], "url": it["link"], "text_chars": txt}
     return None
 
 
@@ -82,7 +121,7 @@ def from_cc0(query_en: str) -> tuple[Image.Image, dict] | None:
             if _bad_title(it.get("title", ""), {"images": {"exclude_words": ["logo", "ad", "insurance company"]}}):
                 continue
             im = _download(it.get("url", ""))
-            if im:
+            if im and text_amount(im) <= MAX_TEXT:
                 return im, {"source": "openverse_cc0", "query": query_en, "title": it.get("title", ""),
                             "url": it.get("foreign_landing_url") or it.get("url"), "license": "CC0",
                             "creator": it.get("creator", "")}

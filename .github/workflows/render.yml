@@ -52,7 +52,7 @@ jobs:
         if: inputs.mode == 'render'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-noto-cjk ffmpeg >/dev/null
+          sudo apt-get install -y -qq fonts-noto-cjk ffmpeg tesseract-ocr tesseract-ocr-kor >/dev/null
 
       - name: 준비
         run: |
