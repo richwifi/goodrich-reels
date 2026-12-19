@@ -20,15 +20,23 @@ INSURERS = ["삼성생명", "삼성화재", "한화생명", "한화손해", "교
             "굿리치", "인카금융", "GA코리아", "한국보험금융", "에이플러스", "프라임에셋", "글로벌금융"]
 
 
+# 언론 보도사진(저작권·회사명 노출), 쇼핑·서식·워터마크 썸네일은 쓰지 않는다
+BLOCK_HOSTS = ["imgnews.naver.net", "imgnews.pstatic.net", "mimgnews.pstatic.net", "shop-phinf", "shopping-phinf",
+               "yesform", "crowdpic", "thumb", "dreamstime", "shutterstock", "gettyimages", "123rf", "istockphoto",
+               "alamy", "adobe", "depositphotos", "clipartkorea", "utoimage", "gettyimagesbank"]
+BAD_TITLE_WORDS = ["서식", "양식", "보고서", "템플릿", "일러스트", "캐릭터", "로고", "스토어", "판매", "쇼핑", "만화",
+                   "시위", "집회", "OUT", "규탄", "기자회견"]
+
+
 def _bad_title(title: str, cfg: dict) -> str | None:
     t = title or ""
-    for w in cfg["images"]["exclude_words"] + INSURERS:
+    for w in cfg["images"]["exclude_words"] + INSURERS + BAD_TITLE_WORDS:
         if w.lower() in t.lower():
             return w
     return None
 
 
-def _download(url: str, min_w: int = 600) -> Image.Image | None:
+def _download(url: str, min_w: int = 900, min_h: int = 800) -> Image.Image | None:
     try:
         r = requests.get(url, headers=UA, timeout=20)
         if r.status_code != 200 or len(r.content) < 20_000:
@@ -36,7 +44,7 @@ def _download(url: str, min_w: int = 600) -> Image.Image | None:
         im = Image.open(io.BytesIO(r.content))
         im.load()
         im = im.convert("RGB")
-        if im.width < min_w or im.height < 500:
+        if im.width < min_w or im.height < min_h:
             return None
         return im
     except Exception:  # noqa: BLE001
@@ -50,6 +58,10 @@ def from_naver(query: str, cfg: dict) -> tuple[Image.Image, dict] | None:
         return None
     for it in items:
         if _bad_title(it["title"], cfg):
+            continue
+        if any(h in it["link"].lower() for h in BLOCK_HOSTS):
+            continue
+        if it["height"] and it["height"] < 800:
             continue
         if it["width"] and it["height"] and it["width"] > it["height"] * 2.2:
             continue  # 배너 모양은 광고일 가능성

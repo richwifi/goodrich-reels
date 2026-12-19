@@ -76,11 +76,12 @@ def background(img: Image.Image, cfg: dict) -> Image.Image:
     left, top = (im.width - W) // 2, (im.height - H) // 2
     im = im.crop((left, top, left + W, top + H)).convert("RGBA")
     if img.size != (W, H):
-        im = im.filter(ImageFilter.GaussianBlur(1.2))
+        # 사진 속 글자·로고가 읽히지 않고 글자가 잘 보이도록 흐리게
+        im = im.filter(ImageFilter.GaussianBlur(9))
     shade = Image.new("RGBA", (W, H))
     d = ImageDraw.Draw(shade)
     for y in range(H):
-        a = int(120 + 110 * (y / H))  # 위는 조금, 아래는 많이 어둡게
+        a = int(140 + 95 * (y / H))  # 위는 조금, 아래는 많이 어둡게
         d.line([(0, y), (W, y)], fill=(10, 8, 4, min(a, 235)))
     return Image.alpha_composite(im, shade).convert("RGB")
 
