@@ -12,7 +12,7 @@ SAMPLE = json.loads((Path(__file__).parent / "fixtures" / "sample_script.json").
 class NumberTest(unittest.TestCase):
     def test_speech(self):
         self.assertEqual(for_speech("1억 7,660만원"), "일억 칠천육백육십만 원")
-        self.assertEqual(for_speech("GA 3곳"), "GA 세 곳")
+        self.assertEqual(for_speech("GA 3곳"), "지에이 세 곳")
         self.assertEqual(for_speech("1200%룰"), "천이백 퍼센트룰")
 
     def test_display(self):

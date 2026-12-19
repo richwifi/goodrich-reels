@@ -70,6 +70,8 @@ _NUM = r"\d[\d,]*(?:\.\d+)?"
 def for_speech(text: str) -> str:
     """음성으로 읽을 문장의 숫자를 한글로 바꾼다."""
     t = text
+    for a, b in (("GA", "지에이"), ("FAQ", "자주 묻는 질문"), ("DM", "디엠"), ("CSM", "씨에스엠")):
+        t = re.sub(rf"(?<![A-Za-z]){a}(?![A-Za-z])", b, t)
 
     # 1억 7,660만원 처럼 큰 단위가 이어지는 금액: 숫자+단위 쌍을 각각 읽는다
     def big_unit(m: re.Match) -> str:
