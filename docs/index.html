@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14110B">
+<meta name="robots" content="noindex">
+<title>굿리치 Gold지점 콘텐츠 도구</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Gothic+A1:wght@500;700;900&family=Gowun+Dodum&family=Black+Han+Sans&family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- 입장 -->
+<section id="gate" class="screen">
+  <div class="gate-box">
+    <div class="brand">GOODRICH · GOLD</div>
+    <h1>Gold지점 콘텐츠 도구</h1>
+    <p class="muted">지점에서 받으신 초대코드를 넣어 주세요.</p>
+    <input id="codeInput" class="input big" placeholder="GOLD-XXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button id="codeBtn" class="btn primary wide">들어가기</button>
+    <p id="codeErr" class="err hidden">코드가 맞지 않습니다. 지점에 문의해 주세요.</p>
+    <p class="small muted">코드는 한 분에게 하나씩 드립니다. 만든 영상과 카드뉴스에는 코드 주인 이름이 표시됩니다.</p>
+  </div>
+</section>
+
+<!-- 본 화면 -->
+<section id="main" class="screen hidden">
+  <header class="top">
+    <div>
+      <div class="brand">GOODRICH · GOLD</div>
+      <div class="who"><span id="whoName"></span> 님</div>
+    </div>
+    <button id="logoutBtn" class="btn ghost small">나가기</button>
+  </header>
+  <p class="intro muted">사진만 올리면 하루가 릴스로, 주제만 고르면 카드뉴스로 바뀝니다. 사진은 이 기기 안에서만 처리됩니다. 음성을 만들 때만 대본이 일레븐랩스로 전송됩니다.</p>
+
+  <nav class="tabs">
+    <button class="tab on" data-tab="vlog">하루 브이로그</button>
+    <button class="tab" data-tab="cards">정보 카드뉴스</button>
+  </nav>
+
+  <!-- ───────── 하루 브이로그 ───────── -->
+  <div id="tab-vlog" class="tabpane">
+    <details class="tips">
+      <summary>잘 찍는 요령</summary>
+      <ul>
+        <li>세로로 찍으면 꽉 찬 화면이 됩니다.</li>
+        <li>한 장면에 하나만 담으세요.</li>
+        <li>고객 얼굴·서류는 찍지 않거나 뒷모습으로.</li>
+        <li>영상은 5초면 충분합니다.</li>
+        <li>같은 장소만 이어지지 않게.</li>
+      </ul>
+    </details>
+
+    <div class="step">
+      <div class="step-h"><span class="num">1</span>사진·영상 고르기</div>
+      <label class="drop">
+        <input id="vFiles" type="file" accept="image/*,video/*" multiple hidden>
+        <span>여기를 눌러 오늘 찍은 사진·영상 선택</span>
+      </label>
+      <p class="small muted">여러 개를 한 번에 고르세요. 순서는 신경 쓰지 않으셔도 됩니다. 장면마다 4초이고, 짧은 영상은 마지막 화면을 유지합니다.</p>
+    </div>
+
+    <div class="step" id="vStep2" hidden>
+      <div class="step-h"><span class="num">2</span>하루 일정 확인</div>
+      <p class="small muted">촬영 시각 순서로 자동 정렬했습니다. 활동을 누르거나 칸에 직접 쓰면 그대로 자막이 됩니다. 비워 두면 시각만 나옵니다.</p>
+      <div id="vList" class="vlist"></div>
+      <label class="lbl">첫 화면 제목</label>
+      <input id="vTitle" class="input" maxlength="30" placeholder="예: 설계사의 하루">
+      <label class="lbl">하단에 표시되는 이름</label>
+      <input id="vName" class="input" disabled>
+      <p class="small muted">코드 주인 이름이 자동으로 들어갑니다. 바꿀 수 없습니다.</p>
+      <label class="lbl">배경음악</label>
+      <div class="row wrap" id="bgmRow">
+        <label class="pill"><input type="radio" name="bgm" value="calm" checked> 차분한</label>
+        <label class="pill"><input type="radio" name="bgm" value="jazz"> 재즈</label>
+        <label class="pill"><input type="radio" name="bgm" value="upbeat"> 신나는</label>
+        <label class="pill"><input type="radio" name="bgm" value="cute"> 귀여운</label>
+        <label class="pill"><input type="radio" name="bgm" value="file"> 내 음악 파일</label>
+        <label class="pill"><input type="radio" name="bgm" value="none"> 음악 없음</label>
+      </div>
+      <div class="row">
+        <button id="bgmPlay" class="btn ghost small">▶ 미리 듣기</button>
+        <label id="bgmFileWrap" class="btn ghost small" hidden><input id="bgmFile" type="file" accept="audio/*" hidden>음악 파일 선택</label>
+        <span id="bgmFileName" class="small muted"></span>
+      </div>
+      <p class="small muted">기본 배경음악 네 가지는 이 도구가 그 자리에서 만들어 내는 자작곡이라 저작권 걱정이 없습니다. 올린 음악의 저작권은 올린 분 책임이며, 유행 음원은 '음악 없음'으로 만든 뒤 인스타그램에서 추가하세요.</p>
+      <button id="vMake" class="btn primary wide">릴스 만들기</button>
+      <p class="small muted">만드는 동안 화면을 켜 두세요. 영상 길이만큼 시간이 걸립니다.</p>
+      <div id="vProg" class="prog hidden"><div></div></div>
+    </div>
+
+    <div class="step" id="vStep3" hidden>
+      <div class="step-h"><span class="num">3</span>미리보기</div>
+      <video id="vOut" class="preview" controls playsinline></video>
+      <p class="small muted">마음에 안 들면 위에서 순서나 자막을 고치고 다시 만들면 됩니다.</p>
+      <div class="step-h"><span class="num">4</span>게시 전 확인</div>
+      <div id="vChecks" class="checks"></div>
+      <div class="row wrap">
+        <button id="vSave" class="btn primary" disabled>저장 / 인스타로 보내기</button>
+        <a class="btn ghost" href="instagram://app">인스타그램 열기</a>
+      </div>
+      <label class="lbl">게시 문구 (복사해서 붙여넣기)</label>
+      <textarea id="vCaption" class="input" rows="6"></textarea>
+      <button id="vCopy" class="btn ghost small">문구 복사</button>
+    </div>
+  </div>
+
+  <!-- ───────── 정보 카드뉴스 ───────── -->
+  <div id="tab-cards" class="tabpane hidden">
+    <div class="step">
+      <div class="step-h"><span class="num">1</span>주제로 바로 만들기</div>
+      <div class="row">
+        <input id="cSearch" class="input" placeholder="검색어 (예: 실손, 해지, 갱신)">
+      </div>
+      <div id="cTopics" class="topics"></div>
+      <p class="small muted">채워지는 글은 지점이 미리 써 둔 일반 정보 초안입니다. 그대로 쓰셔도 되고, 내 말투로 고치셔도 됩니다.</p>
+    </div>
+
+    <div class="step">
+      <div class="step-h"><span class="num">2</span>표지와 내용 카드</div>
+      <label class="lbl">첫 장 훅 문구 <span class="muted">(표지 맨 위에 가장 눈에 띄게)</span></label>
+      <input id="cHook" class="input" maxlength="24">
+      <label class="lbl">표지 제목 <span class="muted">(줄바꿈 가능)</span></label>
+      <textarea id="cTitle" class="input" rows="2" maxlength="40"></textarea>
+      <label class="lbl">표지 한 줄 설명</label>
+      <input id="cSub" class="input" maxlength="40">
+      <div id="cCards"></div>
+      <button id="cAdd" class="btn ghost small">＋ 카드 한 장 더</button>
+      <p class="small muted">카드 한 장에 한 가지만. 내용 카드는 2장에서 6장까지 됩니다.</p>
+
+      <label class="lbl">배경 사진 (선택)</label>
+      <label class="drop small">
+        <input id="cPhotos" type="file" accept="image/*" multiple hidden>
+        <span>여기를 눌러 사진 선택 (표지부터 차례로 들어갑니다)</span>
+      </label>
+      <div id="cPhotoList" class="thumbs"></div>
+      <button id="cPhotoClear" class="btn ghost small" hidden>사진 빼기</button>
+      <p class="small muted">직접 찍은 사진을 권합니다. 남이 찍은 사진은 저작권 신고로 게시물이 내려갈 수 있습니다. 위쪽에 사람·사물이 오는 사진이 잘 어울립니다.</p>
+    </div>
+
+    <div class="step">
+      <div class="step-h"><span class="num">3</span>마지막 장 · 내 소개</div>
+      <label class="lbl">내 소개 문구 (세 줄까지)</label>
+      <textarea id="cIntro" class="input" rows="3" placeholder="예: 가입보다 정리를 먼저 도와드립니다"></textarea>
+      <label class="lbl">연락 방법 (선택)</label>
+      <input id="cContact" class="input" placeholder="예: 프로필 링크 또는 DM">
+      <p class="small muted">한 번 써 두면 이 기기에 저장됩니다. 보험료·환급률 같은 수치나 가입을 권하는 표현은 넣지 마세요.</p>
+    </div>
+
+    <div class="step">
+      <div class="step-h"><span class="num">4</span>만들기</div>
+      <label class="lbl">카드 색</label>
+      <div class="row wrap" id="themeRow"></div>
+      <label class="lbl">글씨체</label>
+      <div class="row wrap" id="fontRow"></div>
+      <div id="cLint" class="lint hidden"></div>
+      <button id="cMake" class="btn primary wide">카드뉴스 만들기</button>
+      <div id="cOut" class="cardgrid"></div>
+      <button id="cBig" class="btn ghost small" hidden>크게 넘겨 보기</button>
+
+      <details id="cReelBox" class="reelbox" hidden>
+        <summary>＋ 릴스 영상으로도 만들기 (음성 낭독)</summary>
+        <p class="small muted">카드별 대본을 읽고, 낭독이 끝나면 다음 장으로 넘어갑니다.</p>
+        <label class="lbl">음성 선택</label>
+        <div class="row wrap">
+          <label class="pill"><input type="radio" name="voice" value="female" checked> 기본 여자 음성</label>
+          <label class="pill"><input type="radio" name="voice" value="male"> 기본 남자 음성</label>
+          <label class="pill"><input type="radio" name="voice" value="custom"> 음성 ID 직접 입력</label>
+        </div>
+        <input id="vVoiceId" class="input" placeholder="일레븐랩스 음성 ID" hidden>
+        <details class="op">
+          <summary>운영자 음성 설정</summary>
+          <label class="lbl">일레븐랩스 API 키 (이 기기에 한 번만)</label>
+          <input id="elKey" class="input" type="password" placeholder="sk_..." autocomplete="off">
+          <div class="row"><button id="elSave" class="btn ghost small">이 기기에 저장</button><button id="elDel" class="btn ghost small">지우기</button><span id="elState" class="small muted"></span></div>
+          <p class="small muted">키는 이 기기 안에만 저장되고 서버로 보내지 않습니다. 사용량 한도를 정한 전용 키를 쓰세요.</p>
+        </details>
+        <label class="lbl">카드별 읽을 대본 (빈 줄로 장 구분)</label>
+        <textarea id="cScript" class="input" rows="10"></textarea>
+        <button id="cReelMake" class="btn primary wide">릴스 영상 만들기</button>
+        <div id="cProg" class="prog hidden"><div></div></div>
+        <video id="cReelOut" class="preview" controls playsinline hidden></video>
+        <button id="cReelSave" class="btn primary" hidden disabled>릴스 영상 휴대폰에 저장</button>
+      </details>
+    </div>
+
+    <div class="step">
+      <div class="step-h"><span class="num">5</span>게시 전 확인</div>
+      <div id="cChecks" class="checks"></div>
+      <div class="row wrap">
+        <button id="cSave" class="btn primary" disabled>카드뉴스 사진 휴대폰에 저장</button>
+        <a class="btn ghost" href="instagram://app">인스타그램 열기</a>
+      </div>
+      <label class="lbl">게시 문구</label>
+      <textarea id="cCaption" class="input" rows="7"></textarea>
+      <button id="cCopy" class="btn ghost small">문구 복사</button>
+      <button id="cReset" class="btn ghost small">처음부터 다시</button>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <div class="brand">GOODRICH · GOLD</div>
+    <div>굿리치 Gold지점 · 서울 마포구 · @goodrich_gold</div>
+  </footer>
+</section>
+
+<!-- 크게 보기 -->
+<div id="viewer" class="viewer hidden">
+  <img id="viewerImg" alt="">
+  <div class="viewer-bar">
+    <button id="vwPrev" class="btn ghost">← 이전</button>
+    <span id="vwNum"></span>
+    <button id="vwNext" class="btn ghost">다음 →</button>
+    <button id="vwClose" class="btn primary">닫기</button>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="vendor/exifr.lite.umd.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
