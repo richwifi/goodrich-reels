@@ -95,6 +95,7 @@ class ComplianceTest(unittest.TestCase):
 
     def test_missing_notice_fields(self):
         cfg = config.load("gold")
+        cfg["compliance"]["phone"] = ""
         errs = script.validate(SAMPLE, cfg)
         self.assertTrue(any("필수안내" in e for e in errs))
 
