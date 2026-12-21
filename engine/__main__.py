@@ -97,6 +97,37 @@ def cmd_history_add(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_review_set(args: argparse.Namespace) -> int:
+    """회사 심의 통과 후 심의필 번호를 넣는다."""
+    import re
+    from datetime import date
+    from . import render
+    cfg = config.load(args.account)
+    folder = Path(args.folder)
+    if ".." in folder.parts or not (folder / "meta.json").exists():
+        print("❌ 폴더가 잘못됐습니다")
+        return 2
+    num = args.number.strip()
+    if not re.match(cfg["compliance"]["review_number_pattern"], num):
+        print(f"❌ 심의필 번호 형식이 다릅니다: {num} (예: 리치-준법-2026-0000-0000-광고)")
+        return 2
+    try:
+        d1, d2 = date.fromisoformat(args.start), date.fromisoformat(args.end)
+    except ValueError:
+        print("❌ 유효기간 날짜는 2026-12-22 처럼 적어 주세요")
+        return 2
+    if not d1 < d2:
+        print("❌ 유효기간 끝 날짜가 시작 날짜보다 앞섭니다")
+        return 2
+    if date.today() > d2:
+        print("❌ 유효기간이 이미 지났습니다")
+        return 2
+    review = {"number": num, "from": args.start, "to": args.end, "set_on": date.today().isoformat()}
+    render.stamp_review(folder, cfg, review)
+    print(f"✅ 심의필 번호를 넣었습니다: {num} ({args.start} ~ {args.end})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="engine")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -123,6 +154,13 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--script", required=True)
     c.add_argument("--history", required=True)
     c.set_defaults(func=cmd_history_add)
+    c = sub.add_parser("review-set", help="심의 통과 후 심의필 번호 넣기")
+    c.add_argument("account")
+    c.add_argument("--folder", required=True)
+    c.add_argument("--number", required=True)
+    c.add_argument("--start", required=True, help="유효기간 시작 2026-12-22")
+    c.add_argument("--end", required=True, help="유효기간 끝 2027-12-21")
+    c.set_defaults(func=cmd_review_set)
     args = p.parse_args(argv)
     return args.func(args)
 

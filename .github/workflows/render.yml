@@ -1,4 +1,4 @@
-name: 렌더 (뉴스 수집·주제 검수 / 대본 렌더)
+name: 렌더 (뉴스 수집·주제 검수 / 대본 렌더 / 심의번호 넣기)
 
 # 수동 실행만. 예약 실행(schedule)은 넣지 않는다.
 on:
@@ -9,13 +9,17 @@ on:
         required: true
         default: "gold"
       mode:
-        description: "collect = 뉴스 수집·주제 검수만 / render = 대본으로 영상 만들기"
+        description: "collect = 뉴스 수집·주제 검수만 / render = 대본으로 영상 만들기 / review = 심의필 번호 넣기"
         required: true
         type: choice
-        options: [collect, render]
+        options: [collect, render, review]
         default: collect
       script:
         description: "render 때만: 대본 JSON (한 줄)"
+        required: false
+        default: ""
+      review:
+        description: "review 때만: 폴더|심의필번호|시작일|끝일 (예: 2026-12-22_주제|리치-준법-2026-0000-0000-광고|2026-12-22|2027-12-21)"
         required: false
         default: ""
 
@@ -49,7 +53,7 @@ jobs:
           cache: pip
 
       - name: 글꼴·ffmpeg 설치
-        if: inputs.mode == 'render'
+        if: inputs.mode != 'collect'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq fonts-noto-cjk ffmpeg tesseract-ocr tesseract-ocr-kor >/dev/null
@@ -69,7 +73,22 @@ jobs:
             echo "[]" > work/history.json
           fi
 
+      - name: 심의필 번호 넣기
+        if: inputs.mode == 'review'
+        env:
+          REVIEW: ${{ inputs.review }}
+        run: |
+          IFS='|' read -r F NUM START END <<< "$REVIEW"
+          case "$F" in ""|*/*|*..*|.*) echo "❌ 잘못된 폴더 이름"; exit 1;; esac
+          git fetch -q --depth=1 origin content-out
+          mkdir -p work/rev
+          git -c core.quotepath=false archive origin/content-out "$ACCOUNT/$F" | tar -x -C work/rev
+          if [ -f "work/rev/$ACCOUNT/$F/publish.json" ]; then echo "❌ 이미 게시된 영상입니다"; exit 1; fi
+          python -m engine review-set "$ACCOUNT" --folder "work/rev/$ACCOUNT/$F" --number "$NUM" --start "$START" --end "$END" | tee -a "$GITHUB_STEP_SUMMARY"
+          scripts/save_to_branch.sh "work/rev/$ACCOUNT/$F" "$ACCOUNT/$F" "심의필 $ACCOUNT $F"
+
       - name: Secrets 확인 (값은 출력하지 않음)
+        if: inputs.mode != 'review'
         env:
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}

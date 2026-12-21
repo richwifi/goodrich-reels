@@ -24,6 +24,8 @@ class ScriptTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.cfg = config.load("gold")
+        cls.cfg["compliance"].update({"sales_type": "대면", "address": "서울특별시 마포구 시험로 1",
+                                      "phone": "02-0000-0000", "recruiter": "홍길동"})
 
     def test_sample_ok(self):
         self.assertEqual(script.validate(SAMPLE, self.cfg), [])
@@ -56,3 +58,47 @@ class ScriptTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ComplianceTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cfg = config.load("gold")
+        cls.cfg["compliance"].update({"sales_type": "대면", "address": "서울특별시 마포구 시험로 1",
+                                      "phone": "02-0000-0000", "recruiter": "홍길동"})
+
+    def _errs(self, text):
+        sc = copy.deepcopy(SAMPLE)
+        sc["scenes"][3]["lines"][0] = text
+        return script.validate(sc, self.cfg)
+
+    def test_blocks_company_rules(self):
+        for bad, cat in [("정규직으로 채용합니다", "고용 형태"), ("삼성생명 사례를 보면", "보험회사명"),
+                         ("연합형 GA와 달리", "비방"), ("보험료 폭탄이 옵니다", "자극적"),
+                         ("업계 최고 조건", "단정"), ("다이렉트 비교", "다이렉트")]:
+            errs = self._errs(bad)
+            self.assertTrue(any(cat in e for e in errs), (bad, errs))
+
+    def test_own_company_ok(self):
+        self.assertEqual(self._errs("굿리치 교육 과정을 확인하세요"), [])
+
+    def test_caption_notice(self):
+        cap = script.build_caption(SAMPLE, self.cfg)
+        self.assertIn("제2006038313호", cap)
+        self.assertIn("위촉직 보험설계사", cap)
+        self.assertIn("1,200%룰", cap)
+        self.assertIn("심의 후 기재", cap)
+        self.assertIn("원출처", cap)
+        rv = {"number": "리치-준법-2026-1234-5678-광고", "from": "2026-12-22", "to": "2027-12-21"}
+        cap2 = script.build_caption(SAMPLE, self.cfg, rv)
+        self.assertIn("리치-준법-2026-1234-5678-광고 (2026-12-22 ~ 2027-12-21)", cap2)
+
+    def test_missing_notice_fields(self):
+        cfg = config.load("gold")
+        errs = script.validate(SAMPLE, cfg)
+        self.assertTrue(any("필수안내" in e for e in errs))
+
+    def test_needs_original_source(self):
+        sc = copy.deepcopy(SAMPLE)
+        del sc["announce"]["title"]
+        self.assertTrue(any("원출처" in e for e in script.validate(sc, self.cfg)))

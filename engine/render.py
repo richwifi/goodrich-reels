@@ -151,36 +151,43 @@ def foreground(scene: dict, idx: int, total: int, cfg: dict, sc: dict) -> Image.
                 y += 66
             y += 26
     else:  # recruit
-        f_head = font("bold", 74)
-        f_line = font("regular", 46)
-        f_cta = font("bold", 52)
+        f_head = font("bold", 66)
+        f_line = font("regular", 40)
+        f_cta = font("bold", 46)
         h_lines = wrap(d, scene["headline"], f_head, width)
-        y = 400
-        d.text((MARGIN, y), "함께할 설계사 모집", font=font("bold", 42), fill=_hex(col["primary"]))
-        y += 90
+        y = 290
+        d.text((MARGIN, y), "함께할 설계사 모집", font=font("bold", 40), fill=_hex(col["primary"]))
+        y += 80
         for l in h_lines:
             d.text((MARGIN, y), l, font=f_head, fill=_hex(col["text"]))
-            y += 96
-        y += 40
+            y += 86
+        y += 30
         for raw in scene["lines"]:
             for i, l in enumerate(wrap(d, raw, f_line, width - 50)):
                 if i == 0:
                     c = _hex(col["primary"])
-                    d.line([(MARGIN + 4, y + 34), (MARGIN + 16, y + 46), (MARGIN + 36, y + 20)], fill=c, width=7)
+                    d.line([(MARGIN + 4, y + 30), (MARGIN + 16, y + 42), (MARGIN + 34, y + 18)], fill=c, width=6)
                 d.text((MARGIN + 50, y), l, font=f_line, fill=_hex(col["accent"]))
-                y += 64
-            y += 22
-        y += 40
+                y += 56
+            y += 16
+        y += 24
         cta = "프로필 링크 · DM 으로 지원"
         cw = d.textlength(cta, font=f_cta)
-        d.rounded_rectangle([MARGIN, y, MARGIN + cw + 60, y + 100], radius=50, fill=_hex(col["primary"]))
-        d.text((MARGIN + 30, y + 18), cta, font=f_cta, fill=_hex(col["background"]))
-        y += 140
+        d.rounded_rectangle([MARGIN, y, MARGIN + cw + 56, y + 84], radius=42, fill=_hex(col["primary"]))
+        d.text((MARGIN + 28, y + 15), cta, font=f_cta, fill=_hex(col["background"]))
+        y += 104
         d.text((MARGIN, y), cfg["branch"]["instagram"] + " · " + cfg["branch"]["region"], font=f_small,
                fill=_hex(col["muted"]))
+        y += 56
+        y = notice_box(d, cfg, y, review=sc.get("_review"))
 
-    if y > 1560:
+    limit = 1520 if (kind == "body" and scene.get("label") == "현장 영향") else 1560
+    if y > limit:
         raise RenderError(f"{idx}장 글자가 너무 많아 화면 아래(인스타 버튼 자리)를 침범합니다. 문장을 줄여 주세요.")
+
+    # 의견 장면 표시(심의 가이드북 Ⅲ-1: 모집종사자 개인의견은 색을 달리해 표시)
+    if kind == "body" and scene.get("label") == "현장 영향":
+        d.text((MARGIN, 1540), cfg["compliance"]["opinion_note"], font=font("bold", 30), fill=_hex(col["primary"]))
 
     # 아래: 출처
     if kind != "recruit":
@@ -189,8 +196,50 @@ def foreground(scene: dict, idx: int, total: int, cfg: dict, sc: dict) -> Image.
             if s["publisher"] not in pubs:
                 pubs.append(s["publisher"])
         an = sc["announce"]
-        src = f"출처: {', '.join(pubs[:3])} · 발표 {an['date'].replace('-', '.')}"
-        d.text((MARGIN, 1590), src, font=font("regular", 30), fill=_hex(col["muted"]))
+        src = f"원출처: {an.get('agency', '')} 「{an.get('title', '')}」 {an['date'].replace('-', '.')} · 보도 {', '.join(pubs[:2])}"
+        f_src = font("regular", 30)
+        while d.textlength(src, font=f_src) > width and f_src.size > 22:
+            f_src = font("regular", f_src.size - 2)
+        for k, l in enumerate(wrap(d, src, f_src, width)[:2]):
+            d.text((MARGIN, 1590 + k * (f_src.size + 8)), l, font=f_src, fill=_hex(col["muted"]))
+    return fg
+
+
+NOTICE_FONT = 25
+NOTICE_LH = 34
+_LAST = {}
+
+
+def notice_box(d: ImageDraw.ImageDraw, cfg: dict, y: int, review: dict | None = None) -> int:
+    """채용광고 필수안내문구 상자. 마지막 줄(심의필)의 위치를 기억해 두었다가 심의 후 그 자리에 번호를 찍는다."""
+    col = cfg["colors"]
+    f = font("regular", NOTICE_FONT)
+    width = W - MARGIN * 2 - 40
+    lines = scriptmod.notice_lines(cfg, review)
+    wrapped = [wrap(d, l, f, width) for l in lines]
+    h = 24 + sum(len(w) for w in wrapped) * NOTICE_LH + 16
+    top = max(y, 1555 - h)
+    _LAST["notice_top"] = top
+    # 불투명 상자: 심의 후 같은 자리에 번호가 들어간 상자를 덮어 찍으면 이전 글자가 비치지 않는다
+    d.rounded_rectangle([MARGIN, top, W - MARGIN, top + h], radius=16, fill=_hex(col["background"]),
+                        outline=_hex(col["muted"], 160), width=2)
+    yy = top + 20
+    for k, w in enumerate(wrapped):
+        last = k == len(wrapped) - 1
+        for l in w:
+            d.text((MARGIN + 20, yy), l, font=f, fill=_hex(col["primary"] if last else col["accent"]))
+            yy += NOTICE_LH
+    return top + h
+
+
+def review_stamp(cfg: dict, review: dict) -> Image.Image:
+    """심의 후: 마지막 장면의 필수안내 상자를 심의필 번호가 들어간 같은 크기 상자로 덮는 층."""
+    foreground(scriptmod.recruit_scene(cfg), 6, 6, cfg, {"sources": []})
+    top = _LAST["notice_top"]
+    fg = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    notice_box(ImageDraw.Draw(fg), cfg, top, review=review)
+    if _LAST["notice_top"] != top:
+        raise RenderError("심의필 상자 크기가 달라져 덮어 찍을 수 없습니다")
     return fg
 
 
@@ -296,8 +345,52 @@ def render(sc: dict, cfg: dict, out: Path, use_net: bool = True, log=print) -> d
         "seconds": round(real, 1), "scenes": [{"scene": i + 1, "seconds": round(d, 2), "voice": a["engine"]}
                                               for i, (d, a) in enumerate(zip(durs, audio))],
         "spoken_text": [a.get("spoken_text", "") for a in audio],
-        "images": credits, "status": "승인 대기",
+        "images": credits, "status": "심의 대기",
+        "recruit_start": round(sum(durs[:-1]), 3),
     }
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out / "review_request.md").write_text(review_request(sc, cfg, scenes, meta, caption), encoding="utf-8")
     shutil.rmtree(work, ignore_errors=True)
     return meta
+
+
+def review_request(sc: dict, cfg: dict, scenes: list[dict], meta: dict, caption: str) -> str:
+    """회사 광고 심의 신청에 붙일 원고(화면 글자·내레이션·캡션·원출처)."""
+    an = sc["announce"]
+    out = [f"# 광고 심의 신청 원고: {sc['title']}", "",
+           f"- 매체: 인스타그램 릴스 (세로 영상 {meta['seconds']}초, {cfg['branch']['instagram']})",
+           f"- 광고 종류: 업무광고(설계사 채용)", f"- 제작: {cfg['branch']['name']}", "",
+           "## 원출처 (심의 증빙으로 원문 자료를 첨부하세요)",
+           f"- {an.get('agency', '')} 「{an.get('title', '')}」 ({an['date']})"]
+    out += [f"- 보도: {s['publisher']} 「{s.get('title', '')}」 {s['date']} {s['url']}" for s in sc["sources"]]
+    out += ["", "## 장면별 화면 글자와 내레이션"]
+    for i, (s, spoken) in enumerate(zip(scenes, meta.get("spoken_text", [])), 1):
+        shown = [s.get("headline", ""), s.get("sub", ""), *s.get("lines", [])]
+        out += [f"### {i}장 ({s['kind']}{' · ' + s['label'] if s.get('label') else ''})",
+                "- 화면: " + " / ".join(x for x in shown if x),
+                "- 내레이션: " + s["narration"]]
+    out += ["", "### 마지막 장면 필수안내", *[f"- {l}" for l in scriptmod.notice_lines(cfg)],
+            "", "## 캡션 전문", "```", caption, "```", ""]
+    return "\n".join(out)
+
+
+def stamp_review(folder: Path, cfg: dict, review: dict) -> None:
+    """심의 통과 후: 영상 마지막 장면과 캡션에 심의필 번호를 넣는다. 다른 내용은 바꾸지 않는다."""
+    meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
+    sc = json.loads((folder / "script.json").read_text(encoding="utf-8"))
+    draft = folder / "video_draft.mp4"
+    if not draft.exists():
+        (folder / "video.mp4").replace(draft)
+    png = folder / "_stamp.png"
+    review_stamp(cfg, review).save(png)
+    start = meta["recruit_start"]
+    _run(["ffmpeg", "-y", "-i", str(draft), "-i", str(png), "-filter_complex",
+          f"[0:v][1:v]overlay=0:0:enable='gte(t,{start})',format=yuv420p[v]",
+          "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+          "-profile:v", "high", "-c:a", "copy", "-movflags", "+faststart", str(folder / "video.mp4")])
+    png.unlink()
+    (folder / "caption.txt").write_text(scriptmod.build_caption(sc, cfg, review) + "\n", encoding="utf-8")
+    meta["status"] = "심의 완료 · 게시 승인 대기"
+    meta["review"] = review
+    (folder / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    (folder / "review.json").write_text(json.dumps(review, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -4,7 +4,7 @@
 {
   "account": "gold", "date": "2026-12-19", "slug": "수수료분급제",
   "title": "표지 제목",
-  "announce": {"date": "2026-12-17", "agency": "금융위원회"},
+  "announce": {"date": "2026-12-17", "agency": "금융위원회", "title": "원출처 자료명(보도자료 제목)"},
   "facts": ["근거 기사에서 확인한 사실 한 줄", ...],          # 사실 메모
   "sources": [{"publisher": "연합뉴스", "title": "...", "url": "...", "date": "2026-12-17"}],
   "scenes": [                                                   # 표지 1 + 본문 4 (모집 안내는 자동)
@@ -77,6 +77,34 @@ def recruit_scene(cfg: dict) -> dict:
             "narration": narration, "image_query": ""}
 
 
+NOTICE_FIELDS = {"sales_type": "영업 형태", "address": "지점 주소", "phone": "대표번호", "recruiter": "채용담당자"}
+
+
+def compliance_errors(cfg: dict) -> list[str]:
+    co = cfg.get("compliance") or {}
+    return [f"지점 설정에 채용광고 필수안내용 '{label}' 이 비어 있습니다" for k, label in NOTICE_FIELDS.items()
+            if not str(co.get(k, "")).strip()]
+
+
+def review_line(cfg: dict, review: dict | None) -> str:
+    co = cfg["compliance"]
+    if not review:
+        return co["review_placeholder"]
+    return f"{review['number']} ({review['from']} ~ {review['to']})"
+
+
+def notice_lines(cfg: dict, review: dict | None = None) -> list[str]:
+    """채용광고 필수안내문구(굿리치 채용광고 제작가이드)."""
+    co = cfg["compliance"]
+    return [
+        f"보험대리점 {co['agency_name']} (등록번호: {co['agency_reg_no']})",
+        f"본 채용공고의 형태는 {co['employment_type']}이며, 영업 형태는 {co['sales_type']}에 해당합니다.",
+        f"수수료는 {co['commission_rule']}",
+        f"{co['address']} 대표번호: {co['phone']} 채용담당자 {co['recruiter']}",
+        review_line(cfg, review),
+    ]
+
+
 def validate(sc: dict, cfg: dict) -> list[str]:
     errs: list[str] = []
     for k in ("account", "date", "slug", "title", "facts", "sources", "scenes", "caption_points", "announce"):
@@ -109,6 +137,8 @@ def validate(sc: dict, cfg: dict) -> list[str]:
             errs.append(f"{i}장에 내레이션이 없습니다")
     if not 3 <= len(sc["caption_points"]) <= 5:
         errs.append("캡션 핵심은 3~5줄이어야 합니다")
+    if not sc["announce"].get("title"):
+        errs.append("원출처 자료명(announce.title)이 필요합니다. 언론 재인용은 심의 증빙으로 인정되지 않습니다")
     title = sc["title"]
     if title.rstrip().endswith("?"):
         errs.append("질문형 제목은 쓰지 않습니다")
@@ -126,10 +156,10 @@ def validate(sc: dict, cfg: dict) -> list[str]:
 
     hits = lint.check(all_texts(sc), cfg)
     errs += [f"금지 표현 {h}" for h in hits]
-    return errs
+    return compliance_errors(cfg) + errs
 
 
-def build_caption(sc: dict, cfg: dict) -> str:
+def build_caption(sc: dict, cfg: dict, review: dict | None = None) -> str:
     rs = cfg["script_rules"]
     rc = cfg["recruit"]
     pubs = []
@@ -142,17 +172,18 @@ def build_caption(sc: dict, cfg: dict) -> str:
         "",
         *[f"▪️ {p}" for p in sc["caption_points"]],
         "",
-        f"📅 발표: {an['date']} {an.get('agency', '')}".rstrip(),
-        f"📰 출처: {', '.join(pubs)}",
+        f"📄 원출처: {an.get('agency', '')} 「{an.get('title', '')}」 ({an['date']})",
+        f"📰 보도: {', '.join(pubs)}",
         rs["disclaimer"],
+        cfg["compliance"]["opinion_note"],
         "",
         f"📢 {rc['headline']}",
         *[f"✔ {l}" for l in rc["lines"]],
         rc.get("note", ""),
-        "",
-        " ".join(rs["hashtags"]),
     ]
-    cap = for_display("\n".join(parts).strip())
+    # 필수안내문구는 등록번호·전화번호가 바뀌지 않도록 숫자 꾸밈 없이 그대로 붙인다
+    tail = ["", "[필수 안내]", *[f"· {l}" for l in notice_lines(cfg, review)], "", " ".join(rs["hashtags"])]
+    cap = for_display("\n".join(parts).strip()) + "\n" + "\n".join(tail)
     if len(cap) > rs["caption_max_chars"]:
         raise ScriptError(f"캡션이 {len(cap)}자로 너무 깁니다(최대 {rs['caption_max_chars']}자)")
     caps_hits = lint.check({"캡션": cap}, cfg)
