@@ -75,3 +75,4 @@ textarea.input{resize:vertical}
 .viewer-bar{display:flex;gap:8px;align-items:center;margin-top:10px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--cream);color:#14110B;padding:10px 16px;border-radius:999px;font-weight:700;z-index:60;font-size:14px;max-width:90vw;text-align:center}
 .foot{margin-top:24px;text-align:center;color:var(--muted);font-size:12px}
+.dtitle{font-size:16px;margin:14px 0 6px;color:var(--cream)}

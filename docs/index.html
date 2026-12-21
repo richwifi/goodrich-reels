@@ -148,7 +148,9 @@
       <textarea id="cIntro" class="input" rows="3" placeholder="예: 가입보다 정리를 먼저 도와드립니다"></textarea>
       <label class="lbl">연락 방법 (선택)</label>
       <input id="cContact" class="input" placeholder="예: 프로필 링크 또는 DM">
-      <p class="small muted">한 번 써 두면 이 기기에 저장됩니다. 보험료·환급률 같은 수치나 가입을 권하는 표현은 넣지 마세요.</p>
+      <label class="lbl">내 협회 등록번호 <span class="muted">(생명·손해보험협회 설계사 등록번호, 숫자만)</span></label>
+      <input id="cRegNo" class="input" inputmode="numeric" placeholder="예: 20210122000039">
+      <p class="small muted">한 번 써 두면 이 기기에 저장됩니다. 카드뉴스는 업무광고라서 마지막 장에 이름·등록번호·심의필 번호가 꼭 들어갑니다. 보험료·환급률 같은 수치나 가입을 권하는 표현은 넣지 마세요.</p>
     </div>
 
     <div class="step">
@@ -162,43 +164,72 @@
       <div id="cOut" class="cardgrid"></div>
       <button id="cBig" class="btn ghost small" hidden>크게 넘겨 보기</button>
 
-      <details id="cReelBox" class="reelbox" hidden>
-        <summary>＋ 릴스 영상으로도 만들기 (음성 낭독)</summary>
-        <p class="small muted">카드별 대본을 읽고, 낭독이 끝나면 다음 장으로 넘어갑니다.</p>
-        <label class="lbl">음성 선택</label>
-        <div class="row wrap">
-          <label class="pill"><input type="radio" name="voice" value="female" checked> 기본 여자 음성</label>
-          <label class="pill"><input type="radio" name="voice" value="male"> 기본 남자 음성</label>
-          <label class="pill"><input type="radio" name="voice" value="custom"> 음성 ID 직접 입력</label>
-        </div>
-        <input id="vVoiceId" class="input" placeholder="일레븐랩스 음성 ID" hidden>
-        <details class="op">
-          <summary>운영자 음성 설정</summary>
-          <label class="lbl">일레븐랩스 API 키 (이 기기에 한 번만)</label>
-          <input id="elKey" class="input" type="password" placeholder="sk_..." autocomplete="off">
-          <div class="row"><button id="elSave" class="btn ghost small">이 기기에 저장</button><button id="elDel" class="btn ghost small">지우기</button><span id="elState" class="small muted"></span></div>
-          <p class="small muted">키는 이 기기 안에만 저장되고 서버로 보내지 않습니다. 사용량 한도를 정한 전용 키를 쓰세요.</p>
-        </details>
-        <label class="lbl">카드별 읽을 대본 (빈 줄로 장 구분)</label>
-        <textarea id="cScript" class="input" rows="10"></textarea>
-        <button id="cReelMake" class="btn primary wide">릴스 영상 만들기</button>
-        <div id="cProg" class="prog hidden"><div></div></div>
-        <video id="cReelOut" class="preview" controls playsinline hidden></video>
-        <button id="cReelSave" class="btn primary" hidden disabled>릴스 영상 휴대폰에 저장</button>
-      </details>
     </div>
 
     <div class="step">
-      <div class="step-h"><span class="num">5</span>게시 전 확인</div>
+      <div class="step-h"><span class="num">5</span>회사 심의 신청</div>
+      <p class="small muted">카드뉴스는 업무광고입니다. 바로 올리지 말고, 아래로 저장한 사진과 원고로 회사 광고 심의를 먼저 받으세요.</p>
       <div id="cChecks" class="checks"></div>
-      <div class="row wrap">
-        <button id="cSave" class="btn primary" disabled>카드뉴스 사진 휴대폰에 저장</button>
-        <a class="btn ghost" href="instagram://app">인스타그램 열기</a>
-      </div>
-      <label class="lbl">게시 문구</label>
+      <label class="lbl">게시 문구 (심의 받을 문구)</label>
       <textarea id="cCaption" class="input" rows="7"></textarea>
+      <label class="lbl">음성 릴스로도 쓸 경우 카드별 읽을 대본 (빈 줄로 장 구분)</label>
+      <textarea id="cScriptDraft" class="input" rows="8"></textarea>
+      <button id="cSave" class="btn primary wide" disabled>심의 신청용으로 저장</button>
       <button id="cCopy" class="btn ghost small">문구 복사</button>
       <button id="cReset" class="btn ghost small">처음부터 다시</button>
+    </div>
+
+    <div class="step">
+      <div class="step-h"><span class="num">6</span>심의 통과 후 올리기</div>
+      <p class="small muted">심의 신청한 원고가 이 기기에 보관됩니다. 심의필 번호가 나오면 원고를 눌러 번호를 넣으세요. 번호를 넣은 뒤에만 게시용으로 저장됩니다.</p>
+      <div id="dList" class="topics"></div>
+      <div id="dPanel" hidden>
+        <h3 id="dTitle" class="dtitle"></h3>
+        <div id="dPending">
+          <label class="lbl">심의필 번호</label>
+          <input id="dNum" class="input" placeholder="리치-준법-2026-0000-0000-광고">
+          <label class="lbl">유효기간</label>
+          <div class="row"><input id="dFrom" class="input" type="date"><span>~</span><input id="dTo" class="input" type="date"></div>
+          <button id="dStamp" class="btn primary wide">심의필 번호 넣기</button>
+          <p class="small muted">심의 받은 원고 그대로 마지막 장의 번호만 바뀝니다. 내용을 고치려면 새로 만들어 다시 심의를 받아야 합니다.</p>
+        </div>
+        <div id="dDone" hidden>
+          <p class="small">심의필: <b id="dReview"></b></p>
+          <div id="dImgs" class="cardgrid"></div>
+          <div class="row wrap">
+            <button id="dSave" class="btn primary">게시용 사진 휴대폰에 저장</button>
+            <button id="dCopy" class="btn ghost">게시 문구 복사</button>
+            <button id="dBig" class="btn ghost small">크게 넘겨 보기</button>
+            <a class="btn ghost" href="instagram://app">인스타그램 열기</a>
+          </div>
+          <details id="cReelBox" class="reelbox">
+            <summary>＋ 릴스 영상으로도 만들기 (음성 낭독)</summary>
+            <p class="small muted">카드별 대본을 읽고, 낭독이 끝나면 다음 장으로 넘어갑니다.</p>
+            <label class="lbl">음성 선택</label>
+            <div class="row wrap">
+              <label class="pill"><input type="radio" name="voice" value="female" checked> 기본 여자 음성</label>
+              <label class="pill"><input type="radio" name="voice" value="male"> 기본 남자 음성</label>
+              <label class="pill"><input type="radio" name="voice" value="custom"> 음성 ID 직접 입력</label>
+            </div>
+            <input id="vVoiceId" class="input" placeholder="일레븐랩스 음성 ID" hidden>
+            <details class="op">
+              <summary>운영자 음성 설정</summary>
+              <label class="lbl">일레븐랩스 API 키 (이 기기에 한 번만)</label>
+              <input id="elKey" class="input" type="password" placeholder="sk_..." autocomplete="off">
+              <div class="row"><button id="elSave" class="btn ghost small">이 기기에 저장</button><button id="elDel" class="btn ghost small">지우기</button><span id="elState" class="small muted"></span></div>
+              <p class="small muted">키는 이 기기 안에만 저장되고 서버로 보내지 않습니다. 사용량 한도를 정한 전용 키를 쓰세요.</p>
+            </details>
+            <label class="lbl">심의 받은 대본</label>
+            <textarea id="cScript" class="input" rows="8" readonly></textarea>
+            <button id="cReelMake" class="btn primary wide">릴스 영상 만들기</button>
+            <div id="cProg" class="prog hidden"><div></div></div>
+            <video id="cReelOut" class="preview" controls playsinline hidden></video>
+            <button id="cReelSave" class="btn primary" hidden disabled>릴스 영상 휴대폰에 저장</button>
+          </details>
+    
+        </div>
+        <button id="dDelete" class="btn ghost small">이 원고 지우기</button>
+      </div>
     </div>
   </div>
 

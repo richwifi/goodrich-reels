@@ -137,6 +137,15 @@ const BLOCK = [
   [/최고의\s?(보험|상품)|최저\s?보험료|업계\s?1위/, "비교·최상급 표현"],
   [/사기꾼|망한\s?회사|믿으면\s?안\s?되는|최악의/, "비방"],
   [/댓글로\s?(연락처|번호|전화)|댓글에\s?(연락처|번호)/, "댓글로 연락처 받기"],
+  // 협회 업무광고 심의 가이드북 주요 금지사항
+  [/삼성생명|삼성화재|한화생명|한화손해|교보|DB손해|DB생명|현대해상|KB손해|KB라이프|메리츠|신한라이프|흥국|동양생명|ABL|AIA|메트라이프|라이나|농협생명|NH농협|롯데손해|미래에셋생명|푸본|처브|하나생명|하나손해|iM라이프|KDB생명|캐롯/, "보험회사명 노출"],
+  [/정규직|계약직/, "고용 형태 오인"],
+  [/눈탱이|뒤?통수|씹어\s?먹|한방에|폭탄|줄줄\s?새|대박|미쳤|경악|충격|역대급|!!/, "자극적 표현"],
+  [/누구나\s?가입|유일한|최고인|업계\s?최고|이\s?답이다|폭주|무해지[^.\n]{0,10}\d+\s?%\s?저렴/, "근거 없는 단정"],
+  [/다이렉트|온라인\s?보험/, "다이렉트 판매 오인"],
+  [/리모델링[^.\n]{0,20}(절감|DOWN|줄|아끼|싸)/, "리모델링 절감 오인"],
+  [/나온\s?만큼|쓴\s?만큼|전액\s?보상|다\s?돌려/, "실손 전액 보상 오인"],
+  [/연합형\s?GA|타사(는|와 달리|처럼)|다른 설계사(는|와 달리)/, "비방"],
 ];
 const WARN = [
   [/\d[\d,.]*\s?(원|만\s?원|천\s?원|억)/, "금액"],
@@ -194,3 +203,32 @@ export function forSpeech(text) {
   t = t.replace(/(?<![A-Za-z])GA(?![A-Za-z])/g, "지에이").replace(/(?<![A-Za-z])DM(?![A-Za-z])/g, "디엠");
   return t.replace(/\s{2,}/g, " ").trim();
 }
+
+// ── 심의 원고 보관(IndexedDB, 이 기기 안) ──
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("gold-drafts", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("drafts", { keyPath: "id" });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function tx(mode, fn) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const t = db.transaction("drafts", mode);
+    const out = fn(t.objectStore("drafts"));
+    t.oncomplete = () => res(out?.result ?? out);
+    t.onerror = () => rej(t.error);
+  });
+}
+export const drafts = {
+  put: (d) => tx("readwrite", (s) => { s.put(d); }),
+  del: (id) => tx("readwrite", (s) => { s.delete(id); }),
+  async all(owner) {
+    const req = await tx("readonly", (s) => s.getAll());
+    return (req || []).filter((d) => d.owner === owner).sort((a, b) => b.created - a.created);
+  },
+};
+
+export const REVIEW_RE = /^리치-준법-\d{4}-\d{4}-\d{4}-광고$/;
