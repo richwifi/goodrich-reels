@@ -13,25 +13,28 @@ async function enter(user) {
   await initCards(CFG, user, TOPICS);
 }
 
+let ready;
+const go = async () => {
+  if (!(await ready)) return;
+  const u = await checkCode(CODES, $("#codeInput").value);
+  if (!u) { $("#codeErr").classList.remove("hidden"); return; }
+  store.set("user", u);
+  enter(u);
+};
+$("#codeBtn").onclick = go;
+$("#codeInput").onkeydown = (e) => { if (e.key === "Enter") go(); };
+
 async function boot() {
   try {
     [CFG, CODES, TOPICS] = await Promise.all([loadJSON("data/config.json"), loadJSON("data/codes.json"), loadJSON("data/topics.json")]);
   } catch (e) {
     toast("불러오기에 실패했습니다. 새로고침해 주세요");
-    return;
+    return false;
   }
   const saved = store.get("user");
-  if (saved && CODES.members[saved.id]) return enter(saved);
+  if (saved && CODES.members[saved.id]) { enter(saved); return false; }
   if (saved) store.del("user"); // 코드가 회수된 경우
-
-  const go = async () => {
-    const u = await checkCode(CODES, $("#codeInput").value);
-    if (!u) { $("#codeErr").classList.remove("hidden"); return; }
-    store.set("user", u);
-    enter(u);
-  };
-  $("#codeBtn").onclick = go;
-  $("#codeInput").onkeydown = (e) => { if (e.key === "Enter") go(); };
+  return true;
 }
 
 $$(".tab").forEach((b) => b.onclick = () => {
@@ -41,4 +44,4 @@ $$(".tab").forEach((b) => b.onclick = () => {
 });
 $("#logoutBtn").onclick = () => { store.del("user"); location.reload(); };
 
-boot();
+ready = boot();
